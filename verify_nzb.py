@@ -115,20 +115,43 @@ def _parse_yenc_attrs(line: bytes) -> dict[str, str]:
     return attrs
 
 
+_YENC_DECODE_TABLE = bytes((i - 42) % 256 for i in range(256))
+
 def _decode_yenc_lines(lines: Iterable[bytes]) -> bytes:
-    decoded = bytearray()
-    for line in lines:
-        index = 0
-        while index < len(line):
-            byte = line[index]
-            if byte == 61:
-                index += 1
-                if index >= len(line):
-                    raise ValueError("dangling yEnc escape")
-                byte = (line[index] - 64) % 256
-            decoded.append((byte - 42) % 256)
-            index += 1
-    return bytes(decoded)
+    data = b"".join(lines)
+    if b"=" not in data:
+        return data.translate(_YENC_DECODE_TABLE)
+
+    decoded = bytearray(data)
+    read_idx = 0
+    write_idx = 0
+    length = len(decoded)
+
+    while read_idx < length:
+        idx = decoded.find(b"=", read_idx)
+        if idx == -1:
+            chunk = length - read_idx
+            if read_idx != write_idx:
+                decoded[write_idx : write_idx + chunk] = decoded[read_idx : length]
+            write_idx += chunk
+            break
+
+        chunk = idx - read_idx
+        if chunk > 0:
+            if read_idx != write_idx:
+                decoded[write_idx : write_idx + chunk] = decoded[read_idx : idx]
+            write_idx += chunk
+
+        read_idx = idx + 1
+        if read_idx >= length:
+            raise ValueError("dangling yEnc escape")
+
+        decoded[write_idx] = (decoded[read_idx] - 64) % 256
+        write_idx += 1
+        read_idx += 1
+
+    del decoded[write_idx:]
+    return bytes(decoded.translate(_YENC_DECODE_TABLE))
 
 
 def validate_yenc_body(lines: Iterable[bytes | str]) -> YencValidationResult:
