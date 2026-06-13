@@ -106,6 +106,10 @@ def normalize_message_id(message_id: str) -> str:
     return f"<{text.strip('<>')}>"
 
 
+# Precomputed translation table to fast-path yEnc standard decoding.
+# Standard yEnc encodes by adding 42. So we decode by subtracting 42.
+_YENC_DECODE_TABLE = bytes((i - 42) % 256 for i in range(256))
+
 def _parse_yenc_attrs(line: bytes) -> dict[str, str]:
     attrs: dict[str, str] = {}
     for token in line.decode("latin-1", errors="replace").split()[1:]:
@@ -118,16 +122,32 @@ def _parse_yenc_attrs(line: bytes) -> dict[str, str]:
 def _decode_yenc_lines(lines: Iterable[bytes]) -> bytes:
     decoded = bytearray()
     for line in lines:
+        # Fast path: if there are no escapes, use the C-backed bytes.translate()
+        # for a massive performance boost over manual byte iteration.
+        if b"=" not in line:
+            decoded.extend(line.translate(_YENC_DECODE_TABLE))
+            continue
+
         index = 0
         while index < len(line):
-            byte = line[index]
-            if byte == 61:
-                index += 1
-                if index >= len(line):
-                    raise ValueError("dangling yEnc escape")
-                byte = (line[index] - 64) % 256
-            decoded.append((byte - 42) % 256)
-            index += 1
+            # Fast-forward to the next escape character
+            escape_pos = line.find(b"=", index)
+            if escape_pos == -1:
+                decoded.extend(line[index:].translate(_YENC_DECODE_TABLE))
+                break
+
+            if escape_pos > index:
+                decoded.extend(line[index:escape_pos].translate(_YENC_DECODE_TABLE))
+
+            if escape_pos + 1 >= len(line):
+                raise ValueError("dangling yEnc escape")
+
+            escaped_byte = line[escape_pos + 1]
+            # yEnc escape decoding: (byte - 64) % 256, then standard decode: (val - 42) % 256.
+            # Combining these gives: (byte - 64 - 42) % 256 = (byte - 106) % 256
+            decoded.append((escaped_byte - 106) % 256)
+            index = escape_pos + 2
+
     return bytes(decoded)
 
 
