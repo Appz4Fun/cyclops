@@ -16,6 +16,9 @@ from pathlib import Path
 from typing import Iterable, Iterator
 
 
+YENC_DECODE_MAP = bytes((i - 42) % 256 for i in range(256))
+
+
 @dataclass(frozen=True)
 class ServerConfig:
     name: str
@@ -118,16 +121,20 @@ def _parse_yenc_attrs(line: bytes) -> dict[str, str]:
 def _decode_yenc_lines(lines: Iterable[bytes]) -> bytes:
     decoded = bytearray()
     for line in lines:
-        index = 0
-        while index < len(line):
-            byte = line[index]
-            if byte == 61:
-                index += 1
-                if index >= len(line):
-                    raise ValueError("dangling yEnc escape")
-                byte = (line[index] - 64) % 256
-            decoded.append((byte - 42) % 256)
-            index += 1
+        idx = 0
+        while True:
+            escape_idx = line.find(b'=', idx)
+            if escape_idx == -1:
+                decoded.extend(line[idx:].translate(YENC_DECODE_MAP))
+                break
+
+            decoded.extend(line[idx:escape_idx].translate(YENC_DECODE_MAP))
+            if escape_idx + 1 >= len(line):
+                raise ValueError("dangling yEnc escape")
+
+            escaped_byte = (line[escape_idx + 1] - 106) % 256
+            decoded.append(escaped_byte)
+            idx = escape_idx + 2
     return bytes(decoded)
 
 
