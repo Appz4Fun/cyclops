@@ -115,19 +115,32 @@ def _parse_yenc_attrs(line: bytes) -> dict[str, str]:
     return attrs
 
 
+_YENC_TRANSLATE_TABLE = bytes((i - 42) % 256 for i in range(256))
+
 def _decode_yenc_lines(lines: Iterable[bytes]) -> bytes:
     decoded = bytearray()
     for line in lines:
-        index = 0
-        while index < len(line):
-            byte = line[index]
-            if byte == 61:
-                index += 1
-                if index >= len(line):
-                    raise ValueError("dangling yEnc escape")
-                byte = (line[index] - 64) % 256
-            decoded.append((byte - 42) % 256)
-            index += 1
+        if b"=" not in line:
+            decoded.extend(line.translate(_YENC_TRANSLATE_TABLE))
+            continue
+
+        idx = 0
+        length = len(line)
+        while idx < length:
+            pos = line.find(b"=", idx)
+            if pos == -1:
+                decoded.extend(line[idx:].translate(_YENC_TRANSLATE_TABLE))
+                break
+
+            decoded.extend(line[idx:pos].translate(_YENC_TRANSLATE_TABLE))
+
+            if pos + 1 >= length:
+                raise ValueError("dangling yEnc escape")
+
+            # Escaped yEnc bytes: (char - 64 - 42) % 256 simplifies to (char - 106) % 256
+            decoded.append((line[pos + 1] - 106) % 256)
+            idx = pos + 2
+
     return bytes(decoded)
 
 
