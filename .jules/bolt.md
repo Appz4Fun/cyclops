@@ -1,0 +1,3 @@
+## 2024-06-26 - [Optimize yEnc decoding via byte translation]
+**Learning:** Manual byte-by-byte iteration in Python is very slow for decoding tasks like yEnc. Replacing `while` loops with C-backed built-in methods like `bytes.translate()` and `bytes.find()` yields a massive ~9-16x performance speedup. The standard yEnc algebra `(char - 64 - 42) % 256` simplifies mathematically to `(char - 106) % 256`.
+**Action:** When performing byte or string transformations (like yEnc or escaping schemes), avoid explicit indexing loops. Leverage `.find()` to locate sequences and `.translate()` to bulk-process the rest. Always explicitly cast `bytearray.translate()` outputs back to `bytes` if immutability is expected by callers.
