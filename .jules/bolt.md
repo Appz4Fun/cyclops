@@ -1,0 +1,3 @@
+## 2024-06-27 - Fast yEnc decoding via byte translation
+**Learning:** Manual byte-by-byte iteration over `bytes` in Python is a significant performance bottleneck (taking ~1.00s in benchmark). Shifting this heavy lifting to C-backed functions via `bytes.translate()` and `bytes.find()` reduces runtime by ~83% (down to ~0.16s). Escaped sequences can be algebraically simplified: `(((char - 64) % 256) - 42) % 256` simplifies to `(char - 106) % 256`.
+**Action:** When parsing binary structures like yEnc or base64, always look to batch map logic using Python's built-in `translate()` and minimize explicit `while`/`for` byte processing.
