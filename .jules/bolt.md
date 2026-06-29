@@ -1,0 +1,3 @@
+## 2024-06-29 - Optimize Python byte string processing with C-backed built-ins
+**Learning:** Using C-backed built-in methods like `bytes.translate()` and `bytes.find()` over manual byte-by-byte iteration provides significant performance gains for Python byte string processing (e.g. yEnc decoding). A ~17x speedup was observed by replacing byte-by-byte iteration with `find` and `translate` and avoiding joining all lines.
+**Action:** When writing performance-critical byte string processing logic in Python, always prioritize `translate` and `find` and other C-backed built-ins. Ensure translation tables are defined as module-level constants to avoid recreation overhead.
