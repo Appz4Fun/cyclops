@@ -1,0 +1,3 @@
+## 2024-05-18 - Optimize yEnc Decoding Bottleneck
+**Learning:** Manual byte-by-byte iteration for yEnc decoding in Python is significantly slower than using C-backed built-in methods like `bytes.translate()` and `bytes.find()`. Replacing a `while` loop with a precomputed translation table and `extend`/`translate` methods drastically reduces execution time.
+**Action:** Always prefer vectorized or C-backed operations over manual iteration in Python for performance-critical byte string processing. Avoid recreation overhead on every function call by defining translation tables as module-level constants.
