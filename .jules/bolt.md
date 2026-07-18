@@ -1,0 +1,3 @@
+## 2024-07-18 - Fast yEnc Decoding Using Built-in Methods
+**Learning:** Python's C-backed built-in methods like `bytes.translate()` and `bytes.find()` are significantly faster than manual byte-by-byte iteration for byte string processing, like yEnc decoding. In benchmark, it gives ~3.7x speedup. Algebraic simplification for calculating escaped yEnc bytes `(char - 64 - 42) % 256` into `(char - 106) % 256` also helps build the transition table.
+**Action:** When parsing large binary blobs (like yEnc decoding), prioritize `bytes.translate()` and `bytes.find()`, construct lookup tables as constants at the module level.
