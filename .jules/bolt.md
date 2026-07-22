@@ -1,0 +1,3 @@
+## 2024-05-24 - yEnc Byte String Decoding Optimization
+**Learning:** In Python, iterating over byte strings manually in a while loop to process yEnc escapes and decode bytes is extremely slow due to the overhead of the interpreter. The built-in `bytes.translate()` and `bytes.find()` are C-backed and significantly faster.
+**Action:** Prioritize `bytes.translate()` with pre-computed translation tables and `bytes.find()` over manual byte-by-byte iteration when processing byte strings. When checking for dangling escapes, verify if the next character is out of bounds (`escape_pos + 1 >= len(line)`) rather than checking the last byte, and ensure translation output is explicitly cast back to immutable `bytes`.
