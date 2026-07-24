@@ -1,0 +1,3 @@
+## 2025-02-09 - Optimize yEnc decoding loop
+**Learning:** Python-level byte iteration in `_decode_yenc_lines` was extremely slow (taking ~0.42s for 1000 lines). By pushing the loop down to C-backed builtins (`bytes.find()` to locate escapes, and `bytes.translate()` with a module-level precomputed table for the rest), decoding speeds up drastically (to ~0.017s).
+**Action:** When working with byte arrays or strings, always look for opportunities to replace manual python-level iteration with optimized builtins like `translate`, `find`, or `replace`. Precompute static translation tables at the module level.
