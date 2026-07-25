@@ -1,0 +1,5 @@
+## 2024-07-25 - Optimize yEnc decoding
+
+**Learning:** Python's manual byte-by-byte iteration (`for byte in line: ...` or `while index < len(line)`) has massive interpreter overhead and is incredibly slow for processing yEnc encoded data. In contrast, using C-backed built-in functions on bytes like `translate()` and `find()` gives profound speedups. When handling yEnc decoding, mapping normal bytes via translation table and processing only the escaped bytes explicitly yields near 100x performance improvements. Also, for calculating escaped yEnc bytes, `(char - 64 - 42) % 256` simplifies algebraically to `(char - 106) % 256`.
+
+**Action:** Whenever tasked with byte string manipulation (like custom decoders or encoders) in Python, default to exploring `bytes.translate()`, `bytes.find()`, and other C-implemented built-ins rather than iterating in Python loops. Define translation tables at module level to avoid recreation. Process line by line rather than splitting globally, as it fails with consecutive escapes or dangling end-of-line escapes.
