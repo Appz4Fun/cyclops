@@ -1,0 +1,3 @@
+## 2024-05-24 - [Optimize yEnc decoding with translate and find]
+**Learning:** Manual byte-by-byte iteration for decoding yEnc data is extremely slow in Python. C-backed methods like bytes.translate() and bytes.find() provide significant performance gains. Escape sequences should be processed per-line to correctly identify dangling escapes, and calculating escaped yEnc bytes algebraically simplifies to (char - 106) % 256.
+**Action:** Always prioritize C-backed built-in methods over manual byte-by-byte iteration for byte string processing, and define translation tables as module-level constants to avoid recreation overhead.
