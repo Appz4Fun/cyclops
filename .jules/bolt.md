@@ -1,0 +1,3 @@
+## 2024-05-24 - Faster yEnc Decoding
+**Learning:** Python's manual loop iteration over bytes is very slow compared to C-backed built-in methods like bytes.translate() and bytes.find(). Replacing a byte-by-byte iteration with translate and manual escape handling based on find results in a ~2x performance improvement. The calculation (char - 64 - 42) % 256 simplifies algebraically to (char - 106) % 256.
+**Action:** Always prioritize C-backed built-in string/byte manipulation methods (translate, find, split) over manual Python for or while loops for hot paths like data decoding. Define translation tables as module-level constants.
