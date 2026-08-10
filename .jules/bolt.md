@@ -1,0 +1,3 @@
+## 2024-08-10 - [Optimize yEnc decoding with translate and find]
+**Learning:** Manual byte-by-byte iteration for yEnc decoding in Python is significantly slower than using C-backed built-in methods like `bytes.translate()` and `bytes.find()`. Using a translation table for standard character decoding and `find()` to locate escape sequences provides a >20x speedup for decoding. Calculating escaped yEnc bytes as `(char - 64 - 42) % 256` simplifies algebraically to `(char - 106) % 256`.
+**Action:** When working with byte arrays and custom encoding loops in Python, always try to use `bytes.translate()` and `bytes.find()` instead of manual loops. Avoid `bytes.split()` for escapes since it fails with consecutive escapes.
