@@ -1,0 +1,1 @@
+## 2024-05-18 - yEnc Decoding Performance\n**Learning:** Iterating byte-by-byte in Python is extremely slow. Using bytes.translate() and bytearray.extend() is significantly faster for yEnc decoding.\n**Action:** Use C-backed string/byte operations whenever possible in Python.
