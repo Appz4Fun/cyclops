@@ -115,20 +115,29 @@ def _parse_yenc_attrs(line: bytes) -> dict[str, str]:
     return attrs
 
 
+_YENC_DECODE_TABLE = bytes((i - 42) % 256 for i in range(256))
+
 def _decode_yenc_lines(lines: Iterable[bytes]) -> bytes:
+    # ⚡ Bolt: Optimize yEnc decoding by using C-backed bytes.find() and bytes.translate()
+    # instead of a manual byte-by-byte iteration loop in Python.
+    data = b"".join(lines)
     decoded = bytearray()
-    for line in lines:
-        index = 0
-        while index < len(line):
-            byte = line[index]
-            if byte == 61:
-                index += 1
-                if index >= len(line):
-                    raise ValueError("dangling yEnc escape")
-                byte = (line[index] - 64) % 256
-            decoded.append((byte - 42) % 256)
-            index += 1
-    return bytes(decoded)
+    pos = 0
+    length = len(data)
+
+    while True:
+        next_escape = data.find(b'=', pos)
+        if next_escape == -1:
+            decoded.extend(data[pos:])
+            break
+        decoded.extend(data[pos:next_escape])
+        pos = next_escape + 1
+        if pos >= length:
+            raise ValueError("dangling yEnc escape")
+        decoded.append((data[pos] - 64) % 256)
+        pos += 1
+
+    return bytes(decoded.translate(_YENC_DECODE_TABLE))
 
 
 def validate_yenc_body(lines: Iterable[bytes | str]) -> YencValidationResult:
