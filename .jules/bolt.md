@@ -1,0 +1,3 @@
+## 2024-07-04 - yEnc Decoding Optimization
+**Learning:** Manual byte-by-byte iteration in Python is very slow for decoding yEnc data. C-backed built-in methods like `bytes.translate()` and `bytes.find()` are significantly faster. The standard yEnc formula `(char - 64 - 42) % 256` simplifies algebraically to `(char - 106) % 256`. Escapes must be processed on a per-line basis to identify dangling escapes.
+**Action:** When working with byte strings, use `bytes.translate()` with a pre-computed module-level translation table instead of manual loops. Avoid `bytes.split(b'=')` as it fails on consecutive escapes (e.g. `==`), and use `bytes.find(b'=')` with index tracking instead.
