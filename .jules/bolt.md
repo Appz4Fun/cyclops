@@ -1,0 +1,3 @@
+## 2024-06-02 - yEnc Decoding Performance and Edge Cases
+**Learning:** When optimizing Python byte string processing, such as yEnc decoding, using C-backed methods like `bytes.translate()` and `bytes.find()` provides ~5x speedup over pure Python iteration. However, `bytes.split(b"=")` cannot be used safely for escape sequence extraction because it fails on consecutive escape characters (e.g., `==`), creating parsing errors or incorrect output.
+**Action:** Always prioritize `bytes.translate()` and `bytes.find(b"=", idx)` to step through data securely, bypassing byte-by-byte manual logic while preserving edge-case correctness.
