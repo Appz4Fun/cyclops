@@ -1,0 +1,3 @@
+## 2024-06-21 - Optimize _decode_yenc_lines using translate
+**Learning:** Python's built-in `translate` function and `bytes.find()` are much faster for decoding yEnc data compared to iterating byte-by-byte and checking for escapes manually. This is because `translate` and `find` are implemented in C and can process chunks of data efficiently.
+**Action:** Use `translate` and `find` when doing byte-level decoding, such as yEnc decoding. We can create a translation map for the default offset (-42 mod 256) and manually handle the escaped bytes (-64 - 42 mod 256, which algebraically simplifies to -106 mod 256).
