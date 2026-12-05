@@ -1,0 +1,3 @@
+## 2024-12-07 - Python Byte String Processing Optimization
+**Learning:** When optimizing Python byte string processing, such as yEnc decoding, prioritizing C-backed built-in methods like `bytes.translate()` and `bytes.find()` over manual byte-by-byte iteration in Python can lead to a 5x speedup. Furthermore, recognizing mathematical simplification for byte escape calculation (i.e. `(char - 64 - 42) % 256` simplifies to `(char - 106) % 256`) saves operations in critical hot loops.
+**Action:** Default to vectorized/C-backed approaches (`bytes.translate`, `bytes.replace`, etc) rather than iterating bytes one-by-one. Verify outputs match the slow path on edge cases.
