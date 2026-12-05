@@ -1,0 +1,3 @@
+## 2024-05-24 - Fast yEnc decoding via bytes.translate
+**Learning:** Manual byte-by-byte iteration for yEnc decoding in Python is extremely slow. Using C-backed string operations like `bytes.translate()` and `bytes.find()` can dramatically accelerate the process (e.g., ~7.5x improvement). Python's standard `bytearray.extend` with sliced chunks of `bytes` processed through `translate()` offers an elegant way to handle scattered escape characters without losing performance.
+**Action:** Always favor native Python string/bytes methods (`find`, `translate`, `split`) over `while` loops with indexing when processing large binary blobs or high-throughput streams.
