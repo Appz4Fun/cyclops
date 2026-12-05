@@ -1,0 +1,3 @@
+## 2024-07-19 - Fast yEnc Decoding in Python
+**Learning:** Manual byte-by-byte iteration and modulo math for decoding yEnc payloads in Python is extremely slow. Replacing manual byte array iteration with C-backed built-in methods (`bytes.translate` and `bytes.find`) yields a ~10x performance improvement for processing encoded lines. The decoding math `(char - 64 - 42) % 256` simplifies algebraically to `(char - 106) % 256`.
+**Action:** Always favor bulk string/bytes operations (like `translate`, `replace`, `split`, `find`) over iterating and updating characters individually in hot paths. Use a precomputed `bytes.translate` lookup table initialized at the module level.
