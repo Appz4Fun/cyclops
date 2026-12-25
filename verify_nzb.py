@@ -88,15 +88,22 @@ def _local_name(tag: str) -> str:
 
 def parse_nzb_message_ids(path: str | Path) -> Iterator[str]:
     """Yield message IDs from <segment> elements in an NZB file."""
-
     with open(path, "rb") as handle:
-        for event, elem in ET.iterparse(handle, events=("end",)):
-            if _local_name(elem.tag) != "segment":
-                continue
-            text = (elem.text or "").strip()
-            if text:
-                yield text
-            elem.clear()
+        context = ET.iterparse(handle, events=("start", "end"))
+        context = iter(context)
+        try:
+            event, root = next(context)
+        except StopIteration:
+            return
+
+        for event, elem in context:
+            if event == "end":
+                if _local_name(elem.tag) == "segment":
+                    text = (elem.text or "").strip()
+                    if text:
+                        yield text
+                elem.clear()
+                root.clear()
 
 
 def normalize_message_id(message_id: str) -> str:
@@ -115,19 +122,29 @@ def _parse_yenc_attrs(line: bytes) -> dict[str, str]:
     return attrs
 
 
+# Fast translation table for unescaped yEnc bytes
+_YENC_TRANS = bytes((i - 42) % 256 for i in range(256))
+
+
 def _decode_yenc_lines(lines: Iterable[bytes]) -> bytes:
+    """Decodes yEnc encoded lines using C-backed built-ins for performance."""
     decoded = bytearray()
     for line in lines:
-        index = 0
-        while index < len(line):
-            byte = line[index]
-            if byte == 61:
-                index += 1
-                if index >= len(line):
+        escape_pos = line.find(b'=')
+        if escape_pos == -1:
+            decoded.extend(line.translate(_YENC_TRANS))
+        else:
+            line_decoded = bytearray()
+            index = 0
+            while escape_pos != -1:
+                line_decoded.extend(line[index:escape_pos])
+                if escape_pos + 1 >= len(line):
                     raise ValueError("dangling yEnc escape")
-                byte = (line[index] - 64) % 256
-            decoded.append((byte - 42) % 256)
-            index += 1
+                line_decoded.append((line[escape_pos + 1] - 64) % 256)
+                index = escape_pos + 2
+                escape_pos = line.find(b'=', index)
+            line_decoded.extend(line[index:])
+            decoded.extend(line_decoded.translate(_YENC_TRANS))
     return bytes(decoded)
 
 

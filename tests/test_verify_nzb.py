@@ -199,6 +199,42 @@ class TestVerifyNzbParsingAndConfig(unittest.TestCase):
                 "second@example.invalid",
             ]
 
+    def test_parse_nzb_message_ids_reads_every_file_in_a_namespaced_nzb(self):
+        import verify_nzb
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "sample.nzb"
+            path.write_text(
+                make_nzb(
+                    """
+                    <?xml version="1.0" encoding="utf-8"?>
+                    <nzb xmlns="http://www.newzbin.com/DTD/2003/nzb">
+                      <head><meta type="title">Sample</meta></head>
+                      <file subject="one">
+                        <groups><group>alt.binaries.test</group></groups>
+                        <segments>
+                          <segment number="1">one-1@example.invalid</segment>
+                          <segment number="2">one-2@example.invalid</segment>
+                        </segments>
+                      </file>
+                      <file subject="two">
+                        <groups><group>alt.binaries.test</group></groups>
+                        <segments>
+                          <segment number="1">two-1@example.invalid</segment>
+                        </segments>
+                      </file>
+                    </nzb>
+                    """
+                ),
+                encoding="utf-8",
+            )
+
+            assert list(verify_nzb.parse_nzb_message_ids(path)) == [
+                "one-1@example.invalid",
+                "one-2@example.invalid",
+                "two-1@example.invalid",
+            ]
+
     def test_load_config_multiple_server_sections(self):
         import verify_nzb
 
@@ -248,6 +284,24 @@ class TestVerifyNzbParsingAndConfig(unittest.TestCase):
         assert result.ok is True
         assert result.decoded_size == 11
         assert result.error is None
+
+    def test_yenc_decoder_handles_escapes_and_every_byte_value(self):
+        import verify_nzb
+
+        payload = bytes(range(256)) * 4
+        encoded = bytes((byte + 42) % 256 for byte in payload)
+        escaped = b"".join(
+            bytes([61, (byte + 64) % 256]) if byte in (0, 10, 13, 61) else bytes([byte])
+            for byte in encoded
+        )
+
+        self.assertEqual(verify_nzb._decode_yenc_lines([escaped]), payload)
+        self.assertEqual(verify_nzb._decode_yenc_lines([b"", b"=}=}", b"k"]), b"\x13\x13A")
+        # An escaped "=" is data, not the start of another escape.
+        self.assertEqual(verify_nzb._decode_yenc_lines([b"=="]), b"\xd3")
+        for lines in ([b"="], [b"a="], [b"a=", b"b"], [b"==="]):
+            with self.subTest(lines=lines), self.assertRaisesRegex(ValueError, "dangling"):
+                verify_nzb._decode_yenc_lines(lines)
 
     def test_yenc_body_validator_rejects_bad_crc32(self):
         import verify_nzb
