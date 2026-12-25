@@ -512,6 +512,11 @@ class TestVerifyNzbAsync(unittest.IsolatedAsyncioTestCase):
         assert (await verifier._take_job(0)).message_id == second
         with self.assertRaises(asyncio.TimeoutError):
             await asyncio.wait_for(verifier._take_job(0), timeout=0.05)
+        # New messages go ahead of a server's deferred re-checks.
+        third = "<three@example.invalid>"
+        verifier.states[third] = verify_nzb._MessageState()
+        assert await verifier._enqueue_message(third) is True
+        assert (await verifier._take_job(1)).message_id == third
         deferred = await verifier._take_job(1)
         assert deferred.message_id == first
         assert deferred.target_server_index == 1
