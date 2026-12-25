@@ -510,6 +510,8 @@ class TestVerifyNzbAsync(unittest.IsolatedAsyncioTestCase):
 
         # The deferred job must not block or reach the server that already tried it.
         assert (await verifier._take_job(0)).message_id == second
+        with self.assertRaises(asyncio.TimeoutError):
+            await asyncio.wait_for(verifier._take_job(0), timeout=0.05)
         deferred = await verifier._take_job(1)
         assert deferred.message_id == first
         assert deferred.target_server_index == 1

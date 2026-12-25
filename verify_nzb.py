@@ -571,12 +571,12 @@ class _Verifier:
     async def _take_job(self, server_index: int) -> _Job | None:
         async with self.job_condition:
             while True:
-                # ⚡ Bolt Optimization: Prioritize server-specific (deferred) jobs, then global jobs.
-                # popleft() is O(1) compared to the previous O(N) search and remove().
-                if self.server_jobs[server_index]:
-                    job = self.server_jobs[server_index].popleft()
-                elif self.global_jobs:
+                # New messages come first, as in a single first-in, first-out queue, so
+                # a server that lacks many articles does not pull others into re-checks.
+                if self.global_jobs:
                     job = self.global_jobs.popleft()
+                elif self.server_jobs[server_index]:
+                    job = self.server_jobs[server_index].popleft()
                 else:
                     job = None
 
