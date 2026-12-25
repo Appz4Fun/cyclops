@@ -249,6 +249,24 @@ class TestVerifyNzbParsingAndConfig(unittest.TestCase):
         assert result.decoded_size == 11
         assert result.error is None
 
+    def test_yenc_decoder_handles_escapes_and_every_byte_value(self):
+        import verify_nzb
+
+        payload = bytes(range(256)) * 4
+        encoded = bytes((byte + 42) % 256 for byte in payload)
+        escaped = b"".join(
+            bytes([61, (byte + 64) % 256]) if byte in (0, 10, 13, 61) else bytes([byte])
+            for byte in encoded
+        )
+
+        self.assertEqual(verify_nzb._decode_yenc_lines([escaped]), payload)
+        self.assertEqual(verify_nzb._decode_yenc_lines([b"", b"=}=}", b"k"]), b"\x13\x13A")
+        # An escaped "=" is data, not the start of another escape.
+        self.assertEqual(verify_nzb._decode_yenc_lines([b"=="]), b"\xd3")
+        for lines in ([b"="], [b"a="], [b"a=", b"b"], [b"==="]):
+            with self.subTest(lines=lines), self.assertRaisesRegex(ValueError, "dangling"):
+                verify_nzb._decode_yenc_lines(lines)
+
     def test_yenc_body_validator_rejects_bad_crc32(self):
         import verify_nzb
 

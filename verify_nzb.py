@@ -115,19 +115,29 @@ def _parse_yenc_attrs(line: bytes) -> dict[str, str]:
     return attrs
 
 
+# Fast translation table for unescaped yEnc bytes
+_YENC_TRANS = bytes((i - 42) % 256 for i in range(256))
+
+
 def _decode_yenc_lines(lines: Iterable[bytes]) -> bytes:
+    """Decodes yEnc encoded lines using C-backed built-ins for performance."""
     decoded = bytearray()
     for line in lines:
-        index = 0
-        while index < len(line):
-            byte = line[index]
-            if byte == 61:
-                index += 1
-                if index >= len(line):
+        escape_pos = line.find(b'=')
+        if escape_pos == -1:
+            decoded.extend(line.translate(_YENC_TRANS))
+        else:
+            line_decoded = bytearray()
+            index = 0
+            while escape_pos != -1:
+                line_decoded.extend(line[index:escape_pos])
+                if escape_pos + 1 >= len(line):
                     raise ValueError("dangling yEnc escape")
-                byte = (line[index] - 64) % 256
-            decoded.append((byte - 42) % 256)
-            index += 1
+                line_decoded.append((line[escape_pos + 1] - 64) % 256)
+                index = escape_pos + 2
+                escape_pos = line.find(b'=', index)
+            line_decoded.extend(line[index:])
+            decoded.extend(line_decoded.translate(_YENC_TRANS))
     return bytes(decoded)
 
 
