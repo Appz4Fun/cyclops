@@ -199,6 +199,42 @@ class TestVerifyNzbParsingAndConfig(unittest.TestCase):
                 "second@example.invalid",
             ]
 
+    def test_parse_nzb_message_ids_reads_every_file_in_a_namespaced_nzb(self):
+        import verify_nzb
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = Path(tmpdir) / "sample.nzb"
+            path.write_text(
+                make_nzb(
+                    """
+                    <?xml version="1.0" encoding="utf-8"?>
+                    <nzb xmlns="http://www.newzbin.com/DTD/2003/nzb">
+                      <head><meta type="title">Sample</meta></head>
+                      <file subject="one">
+                        <groups><group>alt.binaries.test</group></groups>
+                        <segments>
+                          <segment number="1">one-1@example.invalid</segment>
+                          <segment number="2">one-2@example.invalid</segment>
+                        </segments>
+                      </file>
+                      <file subject="two">
+                        <groups><group>alt.binaries.test</group></groups>
+                        <segments>
+                          <segment number="1">two-1@example.invalid</segment>
+                        </segments>
+                      </file>
+                    </nzb>
+                    """
+                ),
+                encoding="utf-8",
+            )
+
+            assert list(verify_nzb.parse_nzb_message_ids(path)) == [
+                "one-1@example.invalid",
+                "one-2@example.invalid",
+                "two-1@example.invalid",
+            ]
+
     def test_load_config_multiple_server_sections(self):
         import verify_nzb
 
