@@ -536,6 +536,45 @@ class TestVerifyNzbAsync(unittest.IsolatedAsyncioTestCase):
         assert duplicate_queued is False
         assert verifier._pending_messages == 1
 
+    async def test_deferred_job_goes_only_to_its_target_server(self):
+        import verify_nzb
+
+        servers = [
+            verify_nzb.ServerConfig(
+                name=name,
+                host="127.0.0.1",
+                port=119,
+                ssl=False,
+                username=None,
+                password=None,
+                max_connections=1,
+                timeout=1,
+            )
+            for name in ("primary", "backup")
+        ]
+        verifier = verify_nzb._Verifier(servers, retries=0, progress_stream=io.StringIO())
+        first, second = "<one@example.invalid>", "<two@example.invalid>"
+        for message_id in (first, second):
+            verifier.states[message_id] = verify_nzb._MessageState()
+            assert await verifier._enqueue_message(message_id) is True
+
+        assert (await verifier._take_job(0)).message_id == first
+        async with verifier.job_condition:
+            verifier._defer_message_locked(first, 1)
+
+        # The deferred job must not block or reach the server that already tried it.
+        assert (await verifier._take_job(0)).message_id == second
+        with self.assertRaises(asyncio.TimeoutError):
+            await asyncio.wait_for(verifier._take_job(0), timeout=0.05)
+        # New messages go ahead of a server's deferred re-checks.
+        third = "<three@example.invalid>"
+        verifier.states[third] = verify_nzb._MessageState()
+        assert await verifier._enqueue_message(third) is True
+        assert (await verifier._take_job(1)).message_id == third
+        deferred = await verifier._take_job(1)
+        assert deferred.message_id == first
+        assert deferred.target_server_index == 1
+
     async def test_non_ascii_message_id_finishes_as_error_without_deadlock(self):
         import verify_nzb
 
